@@ -71,9 +71,9 @@ class WalletsScreen extends ConsumerWidget {
                   ...wallets.map((w) {
                     final balance = balances[w.id] ?? 0;
                     return ListTile(
-                      leading: const Icon(Icons.account_balance_wallet),
+                      leading: Icon(_walletIcon(w.kind)),
                       title: Text(w.name),
-                      subtitle: Text(w.kind),
+                      subtitle: Text(_walletSubtitle(w)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -212,46 +212,99 @@ class WalletsScreen extends ConsumerWidget {
   void _showEditWalletDialog(
       BuildContext context, WidgetRef ref, Wallet wallet) {
     final nameController = TextEditingController(text: wallet.name);
+    final providerController = TextEditingController(text: wallet.providerName);
+    var selectedKind = wallet.kind;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-            left: 24,
-            right: 24,
-            top: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Edit Dompet',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
-            TextField(
-                controller: nameController,
-                decoration: const InputDecoration(labelText: 'Nama Dompet'),
-                autofocus: true),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () async {
-                  if (nameController.text.isNotEmpty) {
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => Padding(
+          padding: EdgeInsets.only(
+              bottom: MediaQuery.of(context).viewInsets.bottom,
+              left: 24,
+              right: 24,
+              top: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Edit Dompet',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'Nama Dompet'),
+                  autofocus: true),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: WalletKind.values.contains(selectedKind)
+                    ? selectedKind
+                    : 'OTHER',
+                decoration: const InputDecoration(labelText: 'Jenis Dompet'),
+                items: WalletKind.values
+                    .map((kind) => DropdownMenuItem(
+                        value: kind, child: Text(WalletKind.label(kind))))
+                    .toList(),
+                onChanged: (value) =>
+                    setState(() => selectedKind = value ?? 'OTHER'),
+              ),
+              if (selectedKind != 'CASH') ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: providerController,
+                  decoration: InputDecoration(
+                    labelText:
+                        selectedKind == 'BANK' ? 'Nama Bank' : 'Nama Provider',
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () async {
+                    final name = nameController.text.trim();
+                    if (name.isEmpty) return;
                     final db = ref.read(databaseProvider);
                     await (db.update(db.wallets)
                           ..where((t) => t.id.equals(wallet.id)))
                         .write(WalletsCompanion(
-                            name: drift.Value(nameController.text)));
+                      name: drift.Value(name),
+                      kind: drift.Value(selectedKind),
+                      providerName: drift.Value(providerController.text.trim()),
+                    ));
                     if (context.mounted) Navigator.pop(context);
-                  }
-                },
-                child: const Text('Simpan Perubahan'),
+                  },
+                  child: const Text('Simpan Perubahan'),
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-          ],
+              const SizedBox(height: 24),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  IconData _walletIcon(String kind) {
+    switch (WalletKind.icon(kind)) {
+      case 'payments':
+        return Icons.payments;
+      case 'account_balance':
+        return Icons.account_balance;
+      case 'account_balance_wallet':
+        return Icons.account_balance_wallet;
+      case 'credit_card':
+        return Icons.credit_card;
+      default:
+        return Icons.wallet;
+    }
+  }
+
+  String _walletSubtitle(Wallet wallet) {
+    final provider = wallet.providerName.trim();
+    return provider.isEmpty
+        ? WalletKind.label(wallet.kind)
+        : '${WalletKind.label(wallet.kind)} · $provider';
   }
 }
