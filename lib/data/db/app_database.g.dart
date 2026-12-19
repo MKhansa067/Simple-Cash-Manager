@@ -479,6 +479,14 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, Wallet> {
   late final GeneratedColumn<String> kind = GeneratedColumn<String>(
       'kind', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _providerNameMeta =
+      const VerificationMeta('providerName');
+  @override
+  late final GeneratedColumn<String> providerName = GeneratedColumn<String>(
+      'provider_name', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
   static const VerificationMeta _initialBalanceMeta =
       const VerificationMeta('initialBalance');
   @override
@@ -506,8 +514,16 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, Wallet> {
           GeneratedColumn.constraintIsAlways('CHECK ("is_archived" IN (0, 1))'),
       defaultValue: const Constant(false));
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, bookId, name, kind, initialBalance, sortOrder, isArchived];
+  List<GeneratedColumn> get $columns => [
+        id,
+        bookId,
+        name,
+        kind,
+        providerName,
+        initialBalance,
+        sortOrder,
+        isArchived
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -538,6 +554,12 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, Wallet> {
           _kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
     } else if (isInserting) {
       context.missing(_kindMeta);
+    }
+    if (data.containsKey('provider_name')) {
+      context.handle(
+          _providerNameMeta,
+          providerName.isAcceptableOrUnknown(
+              data['provider_name']!, _providerNameMeta));
     }
     if (data.containsKey('initial_balance')) {
       context.handle(
@@ -572,6 +594,8 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, Wallet> {
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       kind: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
+      providerName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}provider_name'])!,
       initialBalance: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}initial_balance'])!,
       sortOrder: attachedDatabase.typeMapping
@@ -592,6 +616,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
   final int bookId;
   final String name;
   final String kind;
+  final String providerName;
   final int initialBalance;
   final int sortOrder;
   final bool isArchived;
@@ -600,6 +625,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       required this.bookId,
       required this.name,
       required this.kind,
+      required this.providerName,
       required this.initialBalance,
       required this.sortOrder,
       required this.isArchived});
@@ -610,6 +636,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
     map['book_id'] = Variable<int>(bookId);
     map['name'] = Variable<String>(name);
     map['kind'] = Variable<String>(kind);
+    map['provider_name'] = Variable<String>(providerName);
     map['initial_balance'] = Variable<int>(initialBalance);
     map['sort_order'] = Variable<int>(sortOrder);
     map['is_archived'] = Variable<bool>(isArchived);
@@ -622,6 +649,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       bookId: Value(bookId),
       name: Value(name),
       kind: Value(kind),
+      providerName: Value(providerName),
       initialBalance: Value(initialBalance),
       sortOrder: Value(sortOrder),
       isArchived: Value(isArchived),
@@ -636,6 +664,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       bookId: serializer.fromJson<int>(json['bookId']),
       name: serializer.fromJson<String>(json['name']),
       kind: serializer.fromJson<String>(json['kind']),
+      providerName: serializer.fromJson<String>(json['providerName']),
       initialBalance: serializer.fromJson<int>(json['initialBalance']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
@@ -649,6 +678,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       'bookId': serializer.toJson<int>(bookId),
       'name': serializer.toJson<String>(name),
       'kind': serializer.toJson<String>(kind),
+      'providerName': serializer.toJson<String>(providerName),
       'initialBalance': serializer.toJson<int>(initialBalance),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'isArchived': serializer.toJson<bool>(isArchived),
@@ -660,6 +690,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
           int? bookId,
           String? name,
           String? kind,
+          String? providerName,
           int? initialBalance,
           int? sortOrder,
           bool? isArchived}) =>
@@ -668,6 +699,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
         bookId: bookId ?? this.bookId,
         name: name ?? this.name,
         kind: kind ?? this.kind,
+        providerName: providerName ?? this.providerName,
         initialBalance: initialBalance ?? this.initialBalance,
         sortOrder: sortOrder ?? this.sortOrder,
         isArchived: isArchived ?? this.isArchived,
@@ -679,6 +711,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
           ..write('bookId: $bookId, ')
           ..write('name: $name, ')
           ..write('kind: $kind, ')
+          ..write('providerName: $providerName, ')
           ..write('initialBalance: $initialBalance, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('isArchived: $isArchived')
@@ -687,8 +720,8 @@ class Wallet extends DataClass implements Insertable<Wallet> {
   }
 
   @override
-  int get hashCode => Object.hash(
-      id, bookId, name, kind, initialBalance, sortOrder, isArchived);
+  int get hashCode => Object.hash(id, bookId, name, kind, providerName,
+      initialBalance, sortOrder, isArchived);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -697,6 +730,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
           other.bookId == this.bookId &&
           other.name == this.name &&
           other.kind == this.kind &&
+          other.providerName == this.providerName &&
           other.initialBalance == this.initialBalance &&
           other.sortOrder == this.sortOrder &&
           other.isArchived == this.isArchived);
@@ -707,6 +741,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
   final Value<int> bookId;
   final Value<String> name;
   final Value<String> kind;
+  final Value<String> providerName;
   final Value<int> initialBalance;
   final Value<int> sortOrder;
   final Value<bool> isArchived;
@@ -715,6 +750,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     this.bookId = const Value.absent(),
     this.name = const Value.absent(),
     this.kind = const Value.absent(),
+    this.providerName = const Value.absent(),
     this.initialBalance = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.isArchived = const Value.absent(),
@@ -724,6 +760,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     required int bookId,
     required String name,
     required String kind,
+    this.providerName = const Value.absent(),
     this.initialBalance = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.isArchived = const Value.absent(),
@@ -735,6 +772,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     Expression<int>? bookId,
     Expression<String>? name,
     Expression<String>? kind,
+    Expression<String>? providerName,
     Expression<int>? initialBalance,
     Expression<int>? sortOrder,
     Expression<bool>? isArchived,
@@ -744,6 +782,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
       if (bookId != null) 'book_id': bookId,
       if (name != null) 'name': name,
       if (kind != null) 'kind': kind,
+      if (providerName != null) 'provider_name': providerName,
       if (initialBalance != null) 'initial_balance': initialBalance,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (isArchived != null) 'is_archived': isArchived,
@@ -755,6 +794,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
       Value<int>? bookId,
       Value<String>? name,
       Value<String>? kind,
+      Value<String>? providerName,
       Value<int>? initialBalance,
       Value<int>? sortOrder,
       Value<bool>? isArchived}) {
@@ -763,6 +803,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
       bookId: bookId ?? this.bookId,
       name: name ?? this.name,
       kind: kind ?? this.kind,
+      providerName: providerName ?? this.providerName,
       initialBalance: initialBalance ?? this.initialBalance,
       sortOrder: sortOrder ?? this.sortOrder,
       isArchived: isArchived ?? this.isArchived,
@@ -784,6 +825,9 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     if (kind.present) {
       map['kind'] = Variable<String>(kind.value);
     }
+    if (providerName.present) {
+      map['provider_name'] = Variable<String>(providerName.value);
+    }
     if (initialBalance.present) {
       map['initial_balance'] = Variable<int>(initialBalance.value);
     }
@@ -803,6 +847,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
           ..write('bookId: $bookId, ')
           ..write('name: $name, ')
           ..write('kind: $kind, ')
+          ..write('providerName: $providerName, ')
           ..write('initialBalance: $initialBalance, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('isArchived: $isArchived')

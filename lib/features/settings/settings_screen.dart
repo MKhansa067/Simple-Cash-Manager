@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import '../../providers.dart';
+import '../pro/pro_dialog.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -36,23 +37,35 @@ class SettingsScreen extends ConsumerWidget {
       final tx = item.transaction;
       final cat = item.category;
       final date = DateTime.fromMillisecondsSinceEpoch(tx.occurredAt);
-      final dateStr = '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-      final typeStr = tx.type == 'INCOME' ? 'Masuk' : tx.type == 'EXPENSE' ? 'Keluar' : 'Transfer';
+      final dateStr =
+          '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+      final typeStr = tx.type == 'INCOME'
+          ? 'Masuk'
+          : tx.type == 'EXPENSE'
+              ? 'Keluar'
+              : 'Transfer';
       final catName = cat?.name ?? '';
-      final wallet = await (db.select(db.wallets)..where((w) => w.id.equals(tx.walletId))).getSingleOrNull();
+      final wallet = await (db.select(db.wallets)
+            ..where((w) => w.id.equals(tx.walletId)))
+          .getSingleOrNull();
       final walletName = wallet?.name ?? '';
       final note = tx.note.replaceAll('"', '""');
       final amount = tx.amount;
       final fee = tx.feeAmount;
-      csv.writeln('"$dateStr",$typeStr,"$catName","$walletName","$note",$amount,$fee');
+      csv.writeln(
+          '"$dateStr",$typeStr,"$catName","$walletName","$note",$amount,$fee');
     }
 
-    final dir = await _getDocumentsDirectory() ?? await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/CashManager_Export_${DateTime.now().millisecondsSinceEpoch}.csv');
+    final dir = await _getDocumentsDirectory() ??
+        await getApplicationDocumentsDirectory();
+    final file = File(
+        '${dir.path}/CashManager_Export_${DateTime.now().millisecondsSinceEpoch}.csv');
     await file.writeAsString(csv.toString());
 
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Berhasil diekspor ke folder Documents: ${file.path}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content:
+              Text('Berhasil diekspor ke folder Documents: ${file.path}')));
     }
   }
 
@@ -62,11 +75,14 @@ class SettingsScreen extends ConsumerWidget {
     if (!await sourceFile.exists()) return;
 
     final docsDir = await _getDocumentsDirectory() ?? appDir;
-    final backupFile = File('${docsDir.path}/CashManager_Backup_${DateTime.now().millisecondsSinceEpoch}.db');
+    final backupFile = File(
+        '${docsDir.path}/CashManager_Backup_${DateTime.now().millisecondsSinceEpoch}.db');
     await sourceFile.copy(backupFile.path);
 
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Backup database disimpan di folder Documents: ${backupFile.path}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              'Backup database disimpan di folder Documents: ${backupFile.path}')));
     }
   }
 
@@ -84,7 +100,9 @@ class SettingsScreen extends ConsumerWidget {
             '3. Restart aplikasi untuk memuat database yang dipulihkan.',
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Mengerti')),
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Mengerti')),
           ],
         ),
       );
@@ -92,39 +110,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   void _showProDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('CashManager Pro'),
-        content: const SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Nikmati kebebasan penuh tanpa batas untuk pencatatan keuangan pribadi & bisnis Anda!'),
-              SizedBox(height: 12),
-              Text('✨ Penawaran Pro yang Didapat:', style: TextStyle(fontWeight: FontWeight.bold)),
-              SizedBox(height: 6),
-              Text('• Buku Kas Tanpa Batas (>2 buku)\n• Dompet & Akun Tanpa Batas per Buku (>8 dompet)\n• Ekspor & Impor Cadangan Lanjutan\n• Bebas Iklan Selamanya (Ad-Free)\n• Prioritas Dukungan & Fitur Baru v1.1+'),
-              SizedBox(height: 16),
-              Text('Harga Spesial Selamanya: Rp 25.000 (sekali bayar seumur hidup)', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.teal)),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Nanti Saja')),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Menghubungkan ke Google Play Billing (Rp 25.000)...')),
-              );
-            },
-            child: const Text('Buka Pro · Rp 25.000'),
-          ),
-        ],
-      ),
-    );
+    ProDialog.show(context);
   }
 
   @override
@@ -147,13 +133,16 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: const Text('Sesuaikan tampilan gelap aplikasi'),
             value: themeMode == ThemeMode.dark,
             onChanged: (val) {
-              ref.read(themeModeProvider.notifier).setThemeMode(val ? ThemeMode.dark : ThemeMode.light);
+              ref
+                  .read(themeModeProvider.notifier)
+                  .setThemeMode(val ? ThemeMode.dark : ThemeMode.light);
             },
           ),
           const Divider(),
           ListTile(
             title: const Text('Ekspor CSV'),
-            subtitle: const Text('Unduh riwayat transaksi dalam format CSV (UTF-8 BOM)'),
+            subtitle: const Text(
+                'Unduh riwayat transaksi dalam format CSV (UTF-8 BOM)'),
             onTap: () => _exportCSV(context, ref),
           ),
           ListTile(

@@ -8,12 +8,13 @@ import 'transaction_with_category.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Books, Wallets, Categories, Transactions, DraftTransactions])
+@DriftDatabase(
+    tables: [Books, Wallets, Categories, Transactions, DraftTransactions])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -22,7 +23,9 @@ class AppDatabase extends _$AppDatabase {
           await _seedDefaultData();
         },
         onUpgrade: (Migrator m, int from, int to) async {
-          // No destructive migrations
+          if (from < 2) {
+            await m.addColumn(wallets, wallets.providerName);
+          }
         },
       );
 
@@ -78,7 +81,8 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<int> getActiveWalletCount(int bookId) async {
-    final query = select(wallets)..where((t) => t.bookId.equals(bookId) & t.isArchived.equals(false));
+    final query = select(wallets)
+      ..where((t) => t.bookId.equals(bookId) & t.isArchived.equals(false));
     final result = await query.get();
     return result.length;
   }
@@ -88,33 +92,53 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Stream<Book?> watchBook(int bookId) {
-    return (select(books)..where((t) => t.id.equals(bookId))).watchSingleOrNull();
+    return (select(books)..where((t) => t.id.equals(bookId)))
+        .watchSingleOrNull();
   }
 
   Stream<List<Wallet>> watchWallets(int bookId) {
-    return (select(wallets)..where((t) => t.bookId.equals(bookId) & t.isArchived.equals(false))).watch();
+    return (select(wallets)
+          ..where((t) => t.bookId.equals(bookId) & t.isArchived.equals(false)))
+        .watch();
   }
 
   Stream<List<Category>> watchCategories(int bookId, {String? type}) {
-    final query = select(categories)..where((t) => t.bookId.equals(bookId) & t.isArchived.equals(false));
+    final query = select(categories)
+      ..where((t) => t.bookId.equals(bookId) & t.isArchived.equals(false));
     if (type != null) {
       query.where((t) => t.type.equals(type));
     }
     return query.watch();
   }
 
-  Stream<List<TransactionWithCategory>> watchTransactionsWithCategory(int bookId, {int? startTime, int? endTime, String? search, String? typeFilter, int? walletId}) {
+  Stream<List<TransactionWithCategory>> watchTransactionsWithCategory(
+      int bookId,
+      {int? startTime,
+      int? endTime,
+      String? search,
+      String? typeFilter,
+      int? walletId}) {
     final query = select(transactions).join([
-      leftOuterJoin(categories, categories.id.equalsExp(transactions.categoryId)),
-    ]) ..where(transactions.bookId.equals(bookId));
+      leftOuterJoin(
+          categories, categories.id.equalsExp(transactions.categoryId)),
+    ])
+      ..where(transactions.bookId.equals(bookId));
 
-    if (startTime != null) query.where(transactions.occurredAt.isBiggerOrEqualValue(startTime));
-    if (endTime != null) query.where(transactions.occurredAt.isSmallerOrEqualValue(endTime));
-    if (search != null && search.isNotEmpty) query.where(transactions.note.like('%$search%'));
-    if (typeFilter != null && typeFilter != 'ALL') query.where(transactions.type.equals(typeFilter));
-    if (walletId != null) query.where(transactions.walletId.equals(walletId) | transactions.toWalletId.equals(walletId));
-    
-    query.orderBy([OrderingTerm(expression: transactions.occurredAt, mode: OrderingMode.desc)]);
+    if (startTime != null)
+      query.where(transactions.occurredAt.isBiggerOrEqualValue(startTime));
+    if (endTime != null)
+      query.where(transactions.occurredAt.isSmallerOrEqualValue(endTime));
+    if (search != null && search.isNotEmpty)
+      query.where(transactions.note.like('%$search%'));
+    if (typeFilter != null && typeFilter != 'ALL')
+      query.where(transactions.type.equals(typeFilter));
+    if (walletId != null)
+      query.where(transactions.walletId.equals(walletId) |
+          transactions.toWalletId.equals(walletId));
+
+    query.orderBy([
+      OrderingTerm(expression: transactions.occurredAt, mode: OrderingMode.desc)
+    ]);
 
     return query.watch().asyncMap((rows) async {
       return rows.map((row) {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'data/db/app_database.dart';
 import 'data/db/transaction_with_category.dart';
+import 'domain/feature_gate.dart';
 
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError();
@@ -14,7 +15,8 @@ final databaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
-final activeBookIdProvider = StateNotifierProvider<ActiveBookNotifier, int>((ref) {
+final activeBookIdProvider =
+    StateNotifierProvider<ActiveBookNotifier, int>((ref) {
   final prefs = ref.watch(sharedPreferencesProvider);
   final initialId = prefs.getInt('active_book_id') ?? 1;
   return ActiveBookNotifier(prefs, initialId);
@@ -36,6 +38,18 @@ final activeBookProvider = StreamProvider<Book?>((ref) {
   return db.watchBook(bookId);
 });
 
+final isProProvider = Provider<bool>((ref) {
+  return ref.watch(sharedPreferencesProvider).getBool('pro_cached') ?? false;
+});
+
+final canCreateBookProvider = Provider<bool>((ref) {
+  final books = ref.watch(booksProvider).valueOrNull ?? const <Book>[];
+  return FeatureGate.canCreateBook(
+    activeBookCount: books.length,
+    isPro: ref.watch(isProProvider),
+  );
+});
+
 final booksProvider = StreamProvider<List<Book>>((ref) {
   final db = ref.watch(databaseProvider);
   return db.watchActiveBooks();
@@ -47,19 +61,22 @@ final walletsProvider = StreamProvider<List<Wallet>>((ref) {
   return db.watchWallets(bookId);
 });
 
-final categoriesProvider = StreamProvider.family<List<Category>, String?>((ref, type) {
+final categoriesProvider =
+    StreamProvider.family<List<Category>, String?>((ref, type) {
   final db = ref.watch(databaseProvider);
   final bookId = ref.watch(activeBookIdProvider);
   return db.watchCategories(bookId, type: type);
 });
 
-final transactionsProvider = StreamProvider<List<TransactionWithCategory>>((ref) {
+final transactionsProvider =
+    StreamProvider<List<TransactionWithCategory>>((ref) {
   final db = ref.watch(databaseProvider);
   final bookId = ref.watch(activeBookIdProvider);
   return db.watchTransactionsWithCategory(bookId);
 });
 
-final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
+final themeModeProvider =
+    StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
   final prefs = ref.watch(sharedPreferencesProvider);
   final modeStr = prefs.getString('theme_mode') ?? 'system';
   ThemeMode mode = ThemeMode.system;

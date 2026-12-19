@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../providers.dart';
 import '../../domain/currency_formatter.dart';
+import '../../domain/feature_gate.dart';
 import '../../data/db/app_database.dart';
+import '../pro/pro_dialog.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -233,6 +235,111 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
+  void _showProDialog(BuildContext context) {
+    ProDialog.show(context);
+  }
+
+  Future<void> _archiveBook(
+      BuildContext context, WidgetRef ref, Book book) async {
+    final activeBookId = ref.read(activeBookIdProvider);
+    if (book.id == activeBookId) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Pindah ke buku lain sebelum menghapus buku ini.')),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus Buku Kas'),
+        content:
+            Text('Apakah kamu yakin ingin menghapus buku kas ${book.name}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Tidak'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Ya'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    await (ref.read(databaseProvider).update(ref.read(databaseProvider).books)
+          ..where((row) => row.id.equals(book.id)))
+        .write(const BooksCompanion(isArchived: drift.Value(true)));
+  }
+
+  Future<void> _showBookActions(
+      BuildContext context, WidgetRef ref, Book book) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Edit Buku'),
+              onTap: () => Navigator.pop(sheetContext, 'edit'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Hapus Buku'),
+              onTap: () => Navigator.pop(sheetContext, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted) return;
+    if (action == 'delete') {
+      await _archiveBook(context, ref, book);
+      return;
+    }
+    if (action == 'edit' && context.mounted) {
+      _showEditBookDialog(context, ref, book);
+    }
+  }
+
+  void _showEditBookDialog(BuildContext context, WidgetRef ref, Book book) {
+    final controller = TextEditingController(text: book.name);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Edit Buku Kas'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Nama Buku'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final name = controller.text.trim();
+              if (name.isEmpty) return;
+              await (ref
+                      .read(databaseProvider)
+                      .update(ref.read(databaseProvider).books)
+                    ..where((row) => row.id.equals(book.id)))
+                  .write(BooksCompanion(name: drift.Value(name)));
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showBookShelf(BuildContext context, WidgetRef ref) {
     final hostContext = context;
     final hostRef = ref;
@@ -261,6 +368,8 @@ class HomeScreen extends ConsumerWidget {
                   Expanded(
                     child: booksAsync.when(
                       data: (books) {
+                        final showLockedSlot = !ref.watch(isProProvider) &&
+                            books.length >= FeatureGate.freeBookLimit;
                         return GridView.builder(
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
@@ -275,17 +384,25 @@ class HomeScreen extends ConsumerWidget {
                               return InkWell(
                                 onTap: () {
                                   Navigator.pop(context);
-                                  _showAddBookDialog(hostContext, hostRef);
+                                  if (showLockedSlot) {
+                                    _showProDialog(hostContext);
+                                  } else {
+                                    _showAddBookDialog(hostContext, hostRef);
+                                  }
                                 },
                                 child: Card(
                                   child: Center(
                                     child: Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
-                                      children: const [
-                                        Icon(Icons.add),
-                                        SizedBox(width: 4),
-                                        Text('Buku Baru'),
+                                      children: [
+                                        Icon(showLockedSlot
+                                            ? Icons.lock
+                                            : Icons.add),
+                                        const SizedBox(width: 4),
+                                        Text(showLockedSlot
+                                            ? 'Buka dengan Pro'
+                                            : 'Buku Baru'),
                                       ],
                                     ),
                                   ),
@@ -296,10 +413,14 @@ class HomeScreen extends ConsumerWidget {
                             final isActive = book.id == activeBookId;
                             return InkWell(
                               onTap: () {
-                                ref
+                                hostRef
                                     .read(activeBookIdProvider.notifier)
                                     .setActiveBook(book.id);
                                 Navigator.pop(context);
+                              },
+                              onLongPress: () {
+                                Navigator.pop(context);
+                                _showBookActions(hostContext, hostRef, book);
                               },
                               child: Card(
                                 color: isActive ? Colors.teal : null,
