@@ -11,7 +11,8 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
   const AddTransactionScreen({super.key});
 
   @override
-  ConsumerState<AddTransactionScreen> createState() => _AddTransactionScreenState();
+  ConsumerState<AddTransactionScreen> createState() =>
+      _AddTransactionScreenState();
 }
 
 class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
@@ -26,14 +27,16 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   @override
   Widget build(BuildContext context) {
     final walletsAsync = ref.watch(walletsProvider);
-    final categoriesAsync = ref.watch(categoriesProvider(_type == 'TRANSFER' ? null : _type));
+    final categoriesAsync =
+        ref.watch(categoriesProvider(_type == 'TRANSFER' ? null : _type));
 
     // Auto-select first wallet if null
     walletsAsync.whenData((wallets) {
       if (wallets.isNotEmpty) {
         _selectedWalletId ??= wallets.first.id;
         if (_type == 'TRANSFER' && wallets.length > 1) {
-          _selectedToWalletId ??= wallets.where((w) => w.id != _selectedWalletId).first.id;
+          _selectedToWalletId ??=
+              wallets.where((w) => w.id != _selectedWalletId).first.id;
         }
       }
     });
@@ -69,11 +72,13 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                 children: [
                   Text(
                     _expression.isEmpty ? '0' : _expression,
-                    style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                        fontSize: 32, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    CurrencyFormatter.format(AmountCalculator.eval(_expression) ?? 0),
+                    CurrencyFormatter.format(
+                        AmountCalculator.eval(_expression) ?? 0),
                     style: const TextStyle(fontSize: 18, color: Colors.grey),
                   ),
                   const SizedBox(height: 16),
@@ -95,8 +100,12 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                             Expanded(
                               child: DropdownButtonFormField<int>(
                                 value: _selectedWalletId,
-                                decoration: const InputDecoration(labelText: 'Dari Dompet'),
-                                items: wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(),
+                                decoration: const InputDecoration(
+                                    labelText: 'Dari Dompet'),
+                                items: wallets
+                                    .map((w) => DropdownMenuItem(
+                                        value: w.id, child: Text(w.name)))
+                                    .toList(),
                                 onChanged: (val) {
                                   setState(() {
                                     _selectedWalletId = val;
@@ -111,9 +120,15 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                             Expanded(
                               child: DropdownButtonFormField<int>(
                                 value: _selectedToWalletId,
-                                decoration: const InputDecoration(labelText: 'Ke Dompet'),
-                                items: wallets.where((w) => w.id != _selectedWalletId).map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(),
-                                onChanged: (val) => setState(() => _selectedToWalletId = val),
+                                decoration: const InputDecoration(
+                                    labelText: 'Ke Dompet'),
+                                items: wallets
+                                    .where((w) => w.id != _selectedWalletId)
+                                    .map((w) => DropdownMenuItem(
+                                        value: w.id, child: Text(w.name)))
+                                    .toList(),
+                                onChanged: (val) =>
+                                    setState(() => _selectedToWalletId = val),
                               ),
                             ),
                           ],
@@ -122,8 +137,12 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       return DropdownButtonFormField<int>(
                         value: _selectedWalletId,
                         decoration: const InputDecoration(labelText: 'Dompet'),
-                        items: wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(),
-                        onChanged: (val) => setState(() => _selectedWalletId = val),
+                        items: wallets
+                            .map((w) => DropdownMenuItem(
+                                value: w.id, child: Text(w.name)))
+                            .toList(),
+                        onChanged: (val) =>
+                            setState(() => _selectedWalletId = val),
                       );
                     },
                     loading: () => const CircularProgressIndicator(),
@@ -134,14 +153,17 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   if (_type == 'TRANSFER' || _type == 'EXPENSE') ...[
                     const Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Biaya Admin', style: TextStyle(fontWeight: FontWeight.bold)),
+                      child: Text('Biaya Admin',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       children: [0, 1000, 2500, 5000].map((fee) {
                         return ChoiceChip(
-                          label: Text(fee == 0 ? 'Rp 0' : '+ ${CurrencyFormatter.format(fee)}'),
+                          label: Text(fee == 0
+                              ? 'Rp 0'
+                              : '+ ${CurrencyFormatter.format(fee)}'),
                           selected: _feeAmount == fee,
                           onSelected: (_) => setState(() => _feeAmount = fee),
                         );
@@ -167,7 +189,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                                 child: FilterChip(
                                   selected: isSelected,
                                   label: Text(cat.name),
-                                  onSelected: (_) => setState(() => _selectedCategoryId = cat.id),
+                                  onSelected: (_) => setState(
+                                      () => _selectedCategoryId = cat.id),
                                 ),
                               );
                             },
@@ -189,27 +212,35 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   Widget _buildNumpad() {
     final amount = AmountCalculator.eval(_expression) ?? 0;
-    final canSave = amount > 0 && _selectedWalletId != null && (_type != 'TRANSFER' || (_selectedToWalletId != null && _selectedToWalletId != _selectedWalletId));
+    final canSave = amount > 0 &&
+        _selectedWalletId != null &&
+        (_type != 'TRANSFER' ||
+            (_selectedToWalletId != null &&
+                _selectedToWalletId != _selectedWalletId));
 
-    return Container(
-      color: Colors.grey.shade100,
-      padding: const EdgeInsets.all(8),
-      child: Column(
-        children: [
-          _buildNumpadRow(['7', '8', '9', '÷']),
-          _buildNumpadRow(['4', '5', '6', '×']),
-          _buildNumpadRow(['1', '2', '3', '-']),
-          _buildNumpadRow(['000', '0', '⌫', '+']),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: FilledButton(
-              onPressed: canSave ? _saveTransaction : null,
-              child: const Text('Simpan'),
+    return SafeArea(
+      top: false,
+      child: Container(
+        color: Theme.of(context).colorScheme.surfaceContainer,
+        padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildNumpadRow(['7', '8', '9', '÷']),
+            _buildNumpadRow(['4', '5', '6', '×']),
+            _buildNumpadRow(['1', '2', '3', '-']),
+            _buildNumpadRow(['000', '0', '⌫', '+']),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton(
+                onPressed: canSave ? _saveTransaction : null,
+                child: const Text('Simpan'),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -223,20 +254,24 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     final now = DateTime.now().millisecondsSinceEpoch;
 
     await db.into(db.transactions).insert(
-      TransactionsCompanion.insert(
-        bookId: bookId,
-        type: _type,
-        walletId: _selectedWalletId!,
-        toWalletId: _type == 'TRANSFER' ? drift.Value(_selectedToWalletId) : const drift.Value(null),
-        categoryId: _type != 'TRANSFER' ? drift.Value(_selectedCategoryId) : const drift.Value(null),
-        amount: amount,
-        feeAmount: drift.Value(_feeAmount),
-        note: _note.trim(),
-        occurredAt: now,
-        createdAt: now,
-        updatedAt: now,
-      ),
-    );
+          TransactionsCompanion.insert(
+            bookId: bookId,
+            type: _type,
+            walletId: _selectedWalletId!,
+            toWalletId: _type == 'TRANSFER'
+                ? drift.Value(_selectedToWalletId)
+                : const drift.Value(null),
+            categoryId: _type != 'TRANSFER'
+                ? drift.Value(_selectedCategoryId)
+                : const drift.Value(null),
+            amount: amount,
+            feeAmount: drift.Value(_feeAmount),
+            note: _note.trim(),
+            occurredAt: now,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
 
     if (mounted) {
       context.pop();
@@ -245,19 +280,23 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   Widget _buildNumpadRow(List<String> keys) {
     return Row(
-      children: keys.map((key) => Expanded(
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              backgroundColor: Colors.white,
-            ),
-            onPressed: () => _handleKeyPress(key),
-            child: Text(key, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          ),
-        ),
-      )).toList(),
+      children: keys
+          .map((key) => Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      backgroundColor: Colors.white,
+                    ),
+                    onPressed: () => _handleKeyPress(key),
+                    child: Text(key,
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ))
+          .toList(),
     );
   }
 
@@ -268,8 +307,9 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           _expression = _expression.substring(0, _expression.length - 1);
         }
       } else if (key == '000') {
-        if (_expression.isNotEmpty && !'+-×÷'.contains(_expression[_expression.length - 1])) {
-           _expression += '000';
+        if (_expression.isNotEmpty &&
+            !'+-×÷'.contains(_expression[_expression.length - 1])) {
+          _expression += '000';
         }
       } else {
         _expression += key;
