@@ -283,10 +283,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       children: keys
           .map((key) => Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.all(2),
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      minimumSize: const Size(0, 42),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       backgroundColor: Colors.white,
                     ),
                     onPressed: () => _handleKeyPress(key),
