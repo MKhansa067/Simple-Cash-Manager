@@ -61,8 +61,11 @@ class AmountCalculator {
     for (int i = 1; i < mid.length; i += 2) {
       final op = mid[i] as String;
       final right = mid[i + 1] as int;
-      if (op == '+') res += right;
-      else res -= right;
+      if (op == '+') {
+        res += right;
+      } else {
+        res -= right;
+      }
     }
     return res;
   }

@@ -1,4 +1,4 @@
-package com.CashManager
+package app.project.aplkelompokktma
 
 import io.flutter.embedding.android.FlutterActivity
 

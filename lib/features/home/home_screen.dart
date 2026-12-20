@@ -134,7 +134,7 @@ class HomeScreen extends ConsumerWidget {
                   itemCount: wallets.length,
                   itemBuilder: (context, index) {
                     final w = wallets[index];
-                    return _buildWalletCard(w.name, w.initialBalance);
+                    return _buildWalletCard(context, w.name, w.initialBalance);
                   },
                 ),
               );
@@ -206,15 +206,19 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildWalletCard(String name, int balance) {
+  Widget _buildWalletCard(BuildContext context, String name, int balance) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final foregroundColor = isDark ? Colors.white : null;
     return Container(
       width: 140,
       margin: const EdgeInsets.only(right: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.teal.shade50,
+        color: isDark ? const Color(0xFF2B3331) : Colors.teal.shade50,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.teal.shade200),
+        border: Border.all(
+          color: isDark ? const Color(0xFF506662) : Colors.teal.shade200,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,13 +226,14 @@ class HomeScreen extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(name,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                  fontWeight: FontWeight.bold, color: foregroundColor),
               overflow: TextOverflow.ellipsis),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(CurrencyFormatter.format(balance),
-                style: const TextStyle(fontSize: 12)),
+                style: TextStyle(fontSize: 12, color: foregroundColor)),
           ),
         ],
       ),
