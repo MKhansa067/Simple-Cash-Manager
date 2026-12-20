@@ -70,35 +70,48 @@ class WalletsScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                   ...wallets.map((w) {
                     final balance = balances[w.id] ?? 0;
-                    return ListTile(
-                      leading: Icon(_walletIcon(w.kind)),
-                      title: Text(w.name),
-                      subtitle: Text(_walletSubtitle(w)),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(CurrencyFormatter.format(balance),
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: balance < 0 ? Colors.red : null,
-                              )),
-                          IconButton(
-                            icon: const Icon(Icons.edit, size: 20),
-                            onPressed: () =>
-                                _showEditWalletDialog(context, ref, w),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete,
-                                size: 20, color: Colors.red),
-                            onPressed: () async {
-                              final db = ref.read(databaseProvider);
-                              await (db.update(db.wallets)
-                                    ..where((t) => t.id.equals(w.id)))
-                                  .write(const WalletsCompanion(
-                                      isArchived: drift.Value(true)));
-                            },
-                          ),
-                        ],
+                    final isDark =
+                        Theme.of(context).brightness == Brightness.dark;
+                    final walletTextColor = isDark ? Colors.white : null;
+                    return Card(
+                      color: isDark ? const Color(0xFF2B3331) : null,
+                      child: ListTile(
+                        leading:
+                            Icon(_walletIcon(w.kind), color: walletTextColor),
+                        title: Text(w.name,
+                            style: TextStyle(color: walletTextColor)),
+                        subtitle: Text(_walletSubtitle(w),
+                            style: TextStyle(
+                                color: isDark ? Colors.white70 : null)),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(CurrencyFormatter.format(balance),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: balance < 0
+                                      ? Colors.red.shade300
+                                      : walletTextColor,
+                                )),
+                            IconButton(
+                              icon: Icon(Icons.edit,
+                                  size: 20, color: walletTextColor),
+                              onPressed: () =>
+                                  _showEditWalletDialog(context, ref, w),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete,
+                                  size: 20, color: Colors.red),
+                              onPressed: () async {
+                                final db = ref.read(databaseProvider);
+                                await (db.update(db.wallets)
+                                      ..where((t) => t.id.equals(w.id)))
+                                    .write(const WalletsCompanion(
+                                        isArchived: drift.Value(true)));
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   }),
