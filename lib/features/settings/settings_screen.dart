@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import '../../providers.dart';
-import '../pro/pro_dialog.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -109,10 +108,6 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
-  void _showProDialog(BuildContext context) {
-    ProDialog.show(context);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
@@ -121,13 +116,6 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Pengaturan')),
       body: ListView(
         children: [
-          ListTile(
-            title: const Text('CashManager Pro'),
-            subtitle: const Text('Buka semua fitur tanpa batas · Rp 25.000'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _showProDialog(context),
-          ),
-          const Divider(),
           SwitchListTile(
             title: const Text('Mode Gelap (Dark Mode)'),
             subtitle: const Text('Sesuaikan tampilan gelap aplikasi'),

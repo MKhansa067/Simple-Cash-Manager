@@ -4,9 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../providers.dart';
 import '../../domain/currency_formatter.dart';
-import '../../domain/feature_gate.dart';
 import '../../data/db/app_database.dart';
-import '../pro/pro_dialog.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -240,10 +238,6 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  void _showProDialog(BuildContext context) {
-    ProDialog.show(context);
-  }
-
   Future<void> _archiveBook(
       BuildContext context, WidgetRef ref, Book book) async {
     final activeBookId = ref.read(activeBookIdProvider);
@@ -373,8 +367,6 @@ class HomeScreen extends ConsumerWidget {
                   Expanded(
                     child: booksAsync.when(
                       data: (books) {
-                        final showLockedSlot = !ref.watch(isProProvider) &&
-                            books.length >= FeatureGate.freeBookLimit;
                         return GridView.builder(
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
@@ -389,11 +381,7 @@ class HomeScreen extends ConsumerWidget {
                               return InkWell(
                                 onTap: () {
                                   Navigator.pop(context);
-                                  if (showLockedSlot) {
-                                    _showProDialog(hostContext);
-                                  } else {
-                                    _showAddBookDialog(hostContext, hostRef);
-                                  }
+                                  _showAddBookDialog(hostContext, hostRef);
                                 },
                                 child: Card(
                                   child: Center(
@@ -401,13 +389,9 @@ class HomeScreen extends ConsumerWidget {
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        Icon(showLockedSlot
-                                            ? Icons.lock
-                                            : Icons.add),
+                                        const Icon(Icons.add),
                                         const SizedBox(width: 4),
-                                        Text(showLockedSlot
-                                            ? 'Buka dengan Pro'
-                                            : 'Buku Baru'),
+                                        const Text('Buku Baru'),
                                       ],
                                     ),
                                   ),
