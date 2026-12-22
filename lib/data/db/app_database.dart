@@ -124,17 +124,22 @@ class AppDatabase extends _$AppDatabase {
     ])
       ..where(transactions.bookId.equals(bookId));
 
-    if (startTime != null)
+    if (startTime != null) {
       query.where(transactions.occurredAt.isBiggerOrEqualValue(startTime));
-    if (endTime != null)
+    }
+    if (endTime != null) {
       query.where(transactions.occurredAt.isSmallerOrEqualValue(endTime));
-    if (search != null && search.isNotEmpty)
+    }
+    if (search != null && search.isNotEmpty) {
       query.where(transactions.note.like('%$search%'));
-    if (typeFilter != null && typeFilter != 'ALL')
+    }
+    if (typeFilter != null && typeFilter != 'ALL') {
       query.where(transactions.type.equals(typeFilter));
-    if (walletId != null)
+    }
+    if (walletId != null) {
       query.where(transactions.walletId.equals(walletId) |
           transactions.toWalletId.equals(walletId));
+    }
 
     query.orderBy([
       OrderingTerm(expression: transactions.occurredAt, mode: OrderingMode.desc)

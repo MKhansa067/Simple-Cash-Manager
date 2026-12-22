@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'providers.dart';
 import 'features/main_shell.dart';
 import 'features/add_transaction/add_transaction_screen.dart';
 import 'features/settings/settings_screen.dart';

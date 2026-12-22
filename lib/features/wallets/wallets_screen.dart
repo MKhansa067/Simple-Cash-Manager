@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../providers.dart';
 import '../../domain/currency_formatter.dart';
+import '../../domain/wallet_balance.dart';
 import '../../domain/wallet_kind.dart';
 import '../../data/db/app_database.dart';
 
@@ -20,28 +21,22 @@ class WalletsScreen extends ConsumerWidget {
         data: (wallets) {
           return transactionsAsync.when(
             data: (txs) {
-              final Map<int, int> balances = {};
-              for (var w in wallets) {
-                balances[w.id] = w.initialBalance;
-              }
-
-              for (var item in txs) {
-                final tx = item.transaction;
-                if (tx.type == 'INCOME') {
-                  balances[tx.walletId] =
-                      (balances[tx.walletId] ?? 0) + tx.amount;
-                } else if (tx.type == 'EXPENSE') {
-                  balances[tx.walletId] =
-                      (balances[tx.walletId] ?? 0) - (tx.amount + tx.feeAmount);
-                } else if (tx.type == 'TRANSFER') {
-                  balances[tx.walletId] =
-                      (balances[tx.walletId] ?? 0) - (tx.amount + tx.feeAmount);
-                  if (tx.toWalletId != null) {
-                    balances[tx.toWalletId!] =
-                        (balances[tx.toWalletId!] ?? 0) + tx.amount;
-                  }
-                }
-              }
+              final balances = calculateWalletBalances(
+                initialBalances: {
+                  for (final wallet in wallets)
+                    wallet.id: wallet.initialBalance,
+                },
+                transactions: txs.map((item) {
+                  final tx = item.transaction;
+                  return WalletBalanceEntry(
+                    type: tx.type,
+                    walletId: tx.walletId,
+                    toWalletId: tx.toWalletId,
+                    amount: tx.amount,
+                    feeAmount: tx.feeAmount,
+                  );
+                }),
+              );
 
               final totalBalance = balances.values.fold(0, (a, b) => a + b);
 

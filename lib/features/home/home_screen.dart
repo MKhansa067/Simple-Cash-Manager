@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../providers.dart';
 import '../../domain/currency_formatter.dart';
+import '../../domain/wallet_balance.dart';
 import '../../data/db/app_database.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -120,16 +121,44 @@ class HomeScreen extends ConsumerWidget {
               if (wallets.isEmpty) {
                 return const Text('Belum ada dompet');
               }
-              return SizedBox(
-                height: 90,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: wallets.length,
-                  itemBuilder: (context, index) {
-                    final w = wallets[index];
-                    return _buildWalletCard(context, w.name, w.initialBalance);
-                  },
-                ),
+              return transactionsAsync.when(
+                data: (txs) {
+                  final balances = calculateWalletBalances(
+                    initialBalances: {
+                      for (final wallet in wallets)
+                        wallet.id: wallet.initialBalance,
+                    },
+                    transactions: txs.map((item) {
+                      final tx = item.transaction;
+                      return WalletBalanceEntry(
+                        type: tx.type,
+                        walletId: tx.walletId,
+                        toWalletId: tx.toWalletId,
+                        amount: tx.amount,
+                        feeAmount: tx.feeAmount,
+                      );
+                    }),
+                  );
+                  return SizedBox(
+                    height: 90,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: wallets.length,
+                      itemBuilder: (context, index) {
+                        final wallet = wallets[index];
+                        return _buildWalletCard(
+                          context,
+                          wallet.name,
+                          balances[wallet.id] ?? wallet.initialBalance,
+                        );
+                      },
+                    ),
+                  );
+                },
+                loading: () => const SizedBox(
+                    height: 90,
+                    child: Center(child: CircularProgressIndicator())),
+                error: (_, __) => const SizedBox(),
               );
             },
             loading: () => const SizedBox(
@@ -378,15 +407,15 @@ class HomeScreen extends ConsumerWidget {
                                   Navigator.pop(context);
                                   _showAddBookDialog(hostContext, hostRef);
                                 },
-                                child: Card(
+                                child: const Card(
                                   child: Center(
                                     child: Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        const Icon(Icons.add),
-                                        const SizedBox(width: 4),
-                                        const Text('Buku Baru'),
+                                        Icon(Icons.add),
+                                        SizedBox(width: 4),
+                                        Text('Buku Baru'),
                                       ],
                                     ),
                                   ),
