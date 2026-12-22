@@ -36,11 +36,6 @@ class HomeScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.widgets),
-            tooltip: 'Widget & Notifikasi',
-            onPressed: () => context.push('/quick-widget'),
-          ),
-          IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () => context.push('/settings'),
           ),
